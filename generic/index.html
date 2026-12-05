@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UT Plate">
+<meta name="theme-color" content="#1D2B2F">
+<title>UT Plate for Everyone</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍽️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F1F4F2; --card:#FFFFFF; --ink:#1D2B2F; --muted:#5C6B69; --line:#D3DBD7;
+  --orange:#BF5700; --orange-soft:#F6E2D3; --sage:#3F7A5A; --sage-soft:#DDEDE3; --red:#B3261E; --red-soft:#F7DEDC;
+  --display:"Barlow Semi Condensed","Arial Narrow",Arial,sans-serif; --body:"Barlow",system-ui,-apple-system,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --paper:#121A1C; --card:#1B2629; --ink:#E8EEEC; --muted:#9AAAA7; --line:#2F3D40;
+    --orange:#E8792E; --orange-soft:#3A2618; --sage:#6DB58C; --sage-soft:#1D3328; --red:#EF7A72; --red-soft:#3A1E1C; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.4}
+body{padding:env(safe-area-inset-top) 0 calc(24px + env(safe-area-inset-bottom))}
+main{max-width:560px;margin:0 auto;padding:0 16px}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+
+header{padding:18px 0 6px}
+h1{font-family:var(--display);font-weight:700;font-size:34px;line-height:1;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:4px 0 0}
+
+.days{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px;text-align:center;min-width:58px}
+.day b{display:block;font-family:var(--display);font-size:20px;line-height:1.1}
+.day span{font-size:13px;color:var(--muted)}
+.day[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.day[aria-pressed=true] span{color:inherit;opacity:.75}
+
+/* the day meter: the one bold element */
+.meter{margin:12px 0 18px}
+.kcal{font-family:var(--display);font-weight:700;font-size:56px;line-height:.95;letter-spacing:-.02em}
+.kcal small{font-size:20px;font-weight:600;color:var(--muted);letter-spacing:0}
+.bigbar{position:relative;height:18px;border-radius:9px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.bigbar i{position:absolute;top:0;bottom:0;left:0}
+.bigbar .eaten{background:var(--ink)}
+.bigbar .plan{background:repeating-linear-gradient(-45deg,var(--orange) 0 6px,#d9722a 6px 12px)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--muted)}
+.legend em{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;font-style:normal}
+.nut{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:14px}
+.nut div{font-size:14px}
+.nut .lab{display:block;color:var(--muted);font-size:13px}
+.nut .val{display:block;font-family:var(--display);font-weight:600;font-size:17px}
+.minibar{height:5px;background:var(--line);border-radius:3px;margin-top:3px;overflow:hidden}
+.minibar i{display:block;height:100%;background:var(--ink)}
+.good .minibar i{background:var(--sage)} .good .val{color:var(--sage)}
+.bad .minibar i{background:var(--red)} .bad .val{color:var(--red)}
+
+section.meal,.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin:0 0 14px}
+.mealhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+h2{font-family:var(--display);font-weight:700;font-size:24px;margin:0}
+.mealtot{font-size:14px;color:var(--muted)}
+.state{font-size:13px;font-weight:600;border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:3px;font-family:var(--body)}
+.state.ate{background:var(--sage-soft);color:var(--sage)}
+.state.edit{background:var(--orange-soft);color:var(--orange)}
+ul.plate{list-style:none;margin:10px 0 0;padding:0}
+ul.plate li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.qty{font-family:var(--display);font-weight:700;font-size:22px;color:var(--orange);min-width:34px}
+.name{font-weight:600;line-height:1.25}
+.meta{font-size:13px;color:var(--muted)}
+.ctrls{display:flex;gap:4px}
+.ctrls button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:18px;line-height:1}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{border:1.5px solid var(--ink);background:transparent;border-radius:10px;padding:8px 14px;font-weight:600}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.quiet{border-color:var(--line);color:var(--muted)}
+.add{margin-top:10px;width:100%;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--paper)}
+.links{display:flex;gap:18px;margin-top:10px}
+.links button{border:0;background:none;padding:4px 0;color:var(--muted);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.hall{margin-top:8px;width:100%;padding:8px;border-radius:10px;border:1.5px solid var(--ink);background:var(--card);font-weight:600}
+.hallname{margin:4px 0 0;font-size:14px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted);margin:8px 0 0}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.tbl th{font-weight:600;color:var(--muted);text-align:right;padding:4px 4px;font-size:13px}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{padding:6px 4px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
+.tbl tr.sel td{background:var(--paper)}
+.tbl .ok{color:var(--sage);font-weight:600} .tbl .no{color:var(--red);font-weight:600} .tbl .na{color:var(--muted)}
+.wknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.wknav button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:transparent;font-size:18px}
+.goal{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-top:10px;font-size:14px}
+.goal .minibar{grid-column:1/-1}
+.limits{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.limits label.field.custom{color:var(--orange)}
+select.field{width:100%;margin-top:6px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+.badge{font-size:11px;font-weight:600;border-radius:5px;padding:0 6px;margin-left:4px;background:var(--orange-soft);color:var(--orange);vertical-align:2px}
+.badge.v{background:var(--sage-soft);color:var(--sage)}
+.tag{font-size:12px;font-weight:600;color:var(--orange)}
+.warn{background:var(--orange-soft);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 14px}
+
+.panel h2{font-size:20px;margin-bottom:6px}
+.check{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.check:first-of-type{border-top:0}
+.check input[type=checkbox]{width:22px;height:22px;accent-color:var(--orange)}
+details summary{font-family:var(--display);font-weight:700;font-size:20px;cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"+";float:right;color:var(--muted)}
+details[open] summary::after{content:"\2212"}
+label.field{display:block;font-size:14px;color:var(--muted);margin-top:10px}
+label.field input{display:block;width:100%;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+footer{color:var(--muted);font-size:13px;text-align:center;padding:8px 16px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>UT Plate</h1>
+    <p class="sub" id="sub">Loading today's menus…</p>
+  </header>
+  <nav class="days" id="days" aria-label="Menu days"></nav>
+  <div id="app"></div>
+  <footer id="foot"></footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="planner.js"></script>
+<script>
+const P = window.Planner;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (v, i) => (P.UNITS[i] === "g" && v < 100 ? v.toFixed(v < 10 ? 1 : 0) : Math.round(v).toLocaleString());
+const MEAL_ORDER = ["Breakfast", "Brunch", "Lunch", "Dinner"];
+
+// ---------- saved state ----------
+function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+const ALLERGENS = [["dairy", "Dairy"], ["egg", "Eggs"], ["gluten", "Gluten (wheat)"], ["soy", "Soy"], ["peanut", "Peanuts"],
+  ["treenut", "Tree nuts"], ["sesame", "Sesame"], ["fish", "Fish"], ["shellfish", "Shellfish"]];
+const DEFAULT_SETTINGS = {
+  setup: false, halls: {}, hallsOk: ["J2 Dining", "JCL Dining", "Kins Dining"], unverified: false,
+  diet: { vegetarian: true, vegan: false, anything: false },   // tick vegetarian and/or vegan; both = either kind
+  avoid: [], targets: P.DEFAULT_TARGET.slice(),
+  calc: { sex: "m", age: 20, lb: 160, inches: 68, act: 1.55, goal: 0 },
+  shares: { Breakfast: 0.25, Brunch: 0.4, Lunch: 0.35, Dinner: 0.4 },
+  // saved foods you can tick for any single day; ticking one never carries over to the next day
+  extras: [
+    { name: "Whey shake (1 scoop)", n: [120,1.5,1,0,30,100,3,0,2,1,24,0,120,0.3,150] },
+    { name: "Roasted chana (30 g)", n: [110,1.8,0.2,0,0,10,18,5,1,0,6.5,0,17,1.5,250] },
+  ],
+  // daily-limit changes: from[i] = [[firstDay, value], ...] (applies from that day on), day[date][i] = value (that day only)
+  limits: { from: {}, day: {} },
+};
+function itemAllowed(it) {
+  const d = settings.diet, diet = it.diet || "unknown";
+  if (!d.anything) {
+    const ok = new Set();
+    if (d.vegan) ok.add("vegan");
+    if (d.vegetarian) { ok.add("vegetarian"); ok.add("vegan"); }
+    if (settings.unverified) ok.add("unknown");
+    if (!ok.has(diet)) return false;
+  }
+  return !(it.tags || []).some(t => settings.avoid.includes(t));
+}
+const baseTarget = () => settings.targets.slice();
+let settings = Object.assign({}, DEFAULT_SETTINGS, load("gp.settings", {}));
+let hidden = new Set(load("gp.hidden", []));
+let plates = load("gp.plates", {});
+let dayFoods = load("gp.dayFoods", {}); // {date: [{name, n, src?}]} foods eaten outside the halls, per day
+let wkShift = null;                     // null = the week of the selected day   // {date: {meal: {plate:[{id,qty}], ate:bool}}}
+let seeds = {};                        // swap seed per date|meal (session only)
+let data = null, day = null;
+const ui = {};                         // which panels are open, kept across re-renders
+document.addEventListener("toggle", ev => { const k = ev.target.dataset?.ui; if (k) ui[k] = ev.target.open; }, true);
+
+const store = () => { save("gp.settings", settings); save("gp.hidden", [...hidden]); save("gp.plates", plates); save("gp.dayFoods", dayFoods); };
+const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+const limitsObj = () => settings.limits || (settings.limits = { from: {}, day: {} });
+function targetFor(d) {
+  const t = baseTarget(), L = limitsObj();
+  for (const i of Object.keys(L.from || {})) {
+    let v = null;
+    for (const [from, val] of L.from[i]) if (from <= d) v = val;
+    if (v !== null) t[i] = v;
+  }
+  const o = (L.day || {})[d]; if (o) for (const i of Object.keys(o)) t[i] = o[i];
+  return t;
+}
+const isCustomLimit = (d, i) => targetFor(d)[i] !== baseTarget()[i];
+function eatenFor(d) {
+  const t = P.zero();
+  for (const s of Object.values(plates[d] || {})) if (s.ate) P.addInto(t, s.total || P.sumPlate(s.plate, data.items), 1);
+  (dayFoods[d] || []).forEach(x => P.addInto(t, x.n, 1));
+  return t;
+}
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800); }
+
+// ---------- planning ----------
+function plan() {
+  const halls = data.days[day] || {};             // {hall: {meal: [entries]}}
+  const rank = m => { const i = MEAL_ORDER.indexOf(m); return i < 0 ? 99 : i; };
+  const meals = [...new Set(Object.entries(halls).filter(([h]) => settings.hallsOk.includes(h)).flatMap(([, h]) => Object.keys(h)))].sort((a, b) => rank(a) - rank(b));
+  const target = targetFor(day);
+  const saved = plates[day] || {};
+  // a meal is "open" when the planner may still fill it: nothing saved yet, or you made a starter and left auto-fill on
+  const isOpen = m => !saved[m] || (saved[m].fill && !saved[m].ate && !saved[m].skip);
+  const fixed = P.zero(), eaten = P.zero();
+  (dayFoods[day] || []).forEach(x => { P.addInto(fixed, x.n, 1); P.addInto(eaten, x.n, 1); });
+  for (const m of meals) if (saved[m] && !saved[m].skip && !isOpen(m)) {
+    const t = saved[m].total && saved[m].ate ? saved[m].total : P.sumPlate(saved[m].plate, data.items);
+    P.addInto(fixed, t, 1); if (saved[m].ate) P.addInto(eaten, t, 1);
+  }
+  const auto = meals.filter(isOpen);
+  const shares = Object.fromEntries(meals.map(m => [m, settings.shares[m] ?? 0.35]));
+  const mt = P.mealTargets(target, fixed, auto, shares);
+  const out = [];
+  for (const m of meals) {
+    const served = Object.keys(halls).filter(h => halls[h][m]?.length && settings.hallsOk.includes(h));
+    const pref = settings.halls[m] || "best";
+    const sv = saved[m];
+    if (sv?.skip) { out.push({ meal: m, skipped: true }); continue; }
+    if (sv && !isOpen(m)) {
+      out.push({ meal: m, plate: sv.plate, ate: !!sv.ate, custom: !sv.ate, hall: sv.hall || served[0],
+                 served, pref, total: P.sumPlate(sv.plate, data.items) });
+      continue;
+    }
+    const starter = {};
+    if (sv) for (const x of sv.plate) starter[x.id] = x.qty;
+    const ban = new Set(sv?.ban || []);
+    const tryHalls = sv ? [sv.hall || served[0]] : pref !== "best" && served.includes(pref) ? [pref] : served;
+    let best = null;
+    for (const h of tryHalls) {
+      const key = day + "|" + m + "|" + h, s = seeds[key] || { seed: 1, avoid: new Set() };
+      const cands = P.candidates(halls[h]?.[m] || [], data.items, { allow: itemAllowed, hidden, seed: s.seed, avoid: s.avoid, starter, ban });
+      const r = P.optimize(cands, mt[m]);
+      if (!best || r.score < best.score) best = { ...r, hall: h };
+    }
+    out.push({ meal: m, plate: best.plate, total: best.total, hall: best.hall, served, pref, target: mt[m], open: true,
+               starter: sv ? starter : null });
+  }
+  const planned = P.zero();
+  P.addInto(planned, fixed, 1);
+  out.forEach(o => { if (o.open) P.addInto(planned, o.total, 1); });
+  return { meals: out, target, eaten, planned, menu: halls };
+}
+
+// ---------- Google Sheet link ----------
+const sheetMeal = m => (m === "Brunch" ? "Lunch" : m);
+const round15 = t => t.map(v => Math.round(v * 10) / 10);
+function snacksRow() {
+  const on = dayFoods[day] || [];
+  if (!on.length) return { date: day, meal: "Snacks", values: null };
+  const t = P.zero(); on.forEach(x => P.addInto(t, x.n, 1));
+  return { date: day, meal: "Snacks", values: round15(t) };
+}
+async function sendToSheet() {}   // (the Google Sheet link is only in the personal version)
+
+function dietLabel() {
+  const d = settings.diet;
+  return d.anything ? "any food" : d.vegan && d.vegetarian ? "vegetarian + vegan dishes" : d.vegan ? "vegan dishes" : d.vegetarian ? "vegetarian + vegan dishes" : "no diet picked";
+}
+// ---------- rendering ----------
+function renderDays() {
+  const nav = $("#days");
+  nav.innerHTML = Object.keys(data.days).map(d => {
+    const dt = new Date(d + "T12:00");
+    return `<button class="day" data-day="${d}" aria-pressed="${d === day}">
+      <span>${dt.toLocaleDateString(undefined, { weekday: "short" })}</span><b>${dt.getDate()}</b></button>`;
+  }).join("");
+  nav.querySelector("[aria-pressed=true]")?.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+const METER = [10, 7, 1, 2, 5, 9, 6]; // protein, fiber, fat, sat fat, sodium, added sugar, carbs
+function meterRow(i, v, T) {
+  const k = P.KIND[i];
+  const cls = k === "max" ? (v > T ? "bad" : "") : k === "min" ? (v >= T ? "good" : "") : (Math.abs(v - T) / T < 0.1 ? "good" : "");
+  const pct = Math.min(100, T ? v / T * 100 : 0);
+  const tag = k === "max" ? " (max)" : k === "min" ? " (min)" : "";
+  return `<div class="${cls}"><span class="lab">${P.LABELS[i]}${tag}</span><span class="val">${fmt(v, i)} / ${fmt(T, i)} ${P.UNITS[i]}</span>
+    <div class="minibar"><i style="width:${pct}%"></i></div></div>`;
+}
+
+// ---------- weekly tracker ----------
+const TRACK = [0, 10, 7, 1, 2, 5, 9, 6];   // kcal, protein, fiber, fat, sat fat, sodium, added sugar, carbs
+function onGoal(i, v, T) {
+  const k = P.KIND[i];
+  return k === "max" ? v <= T : k === "min" ? v >= T : Math.abs(v - T) / T <= 0.1;
+}
+function trackerHtml(p) {
+  const dow = (new Date(day + "T12:00").getDay() + 6) % 7;      // Monday = 0
+  const start = addDays(day, -dow + 7 * (wkShift || 0));
+  const dates = Array.from({ length: 7 }, (_, k) => addDays(start, k));
+  const rows = dates.map(d => ({ d, e: eatenFor(d), t: targetFor(d) }));
+  const logged = rows.filter(r => r.e[0] > 0);
+  const fm = d => new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  const cell = (r, i) => !r.e[0] ? `<td class="na">–</td>` : `<td class="${onGoal(i, r.e[i], r.t[i]) ? "ok" : "no"}">${fmt(r.e[i], i)}</td>`;
+  let h = `<section class="panel"><div class="wknav"><button data-act="wkprev" aria-label="Previous week">‹</button>
+    <h2 style="margin:0;text-align:center">Week of ${fm(dates[0])}–${fm(dates[6])}</h2>
+    <button data-act="wknext" aria-label="Next week">›</button></div>
+    <p class="note">${logged.length ? `${logged.length} day${logged.length > 1 ? "s" : ""} logged. Green means that day hit its goal, red means it missed.` : "Nothing logged this week yet. Mark meals as eaten to track them here."}</p>
+    <table class="tbl"><tr><th>Day</th><th>kcal</th><th>Protein</th><th>Fiber</th><th>Sodium</th></tr>
+    ${rows.map(r => `<tr class="${r.d === day ? "sel" : ""}"><td>${new Date(r.d + "T12:00").toLocaleDateString(undefined, { weekday: "short" })} ${new Date(r.d + "T12:00").getDate()}</td>${[0, 10, 7, 5].map(i => cell(r, i)).join("")}</tr>`).join("")}</table>`;
+  if (logged.length) {
+    h += TRACK.map(i => {
+      const hit = logged.filter(r => onGoal(i, r.e[i], r.t[i])).length;
+      const avg = logged.reduce((s, r) => s + r.e[i], 0) / logged.length, T = logged.reduce((s, r) => s + r.t[i], 0) / logged.length;
+      const good = hit === logged.length;
+      return `<div class="goal ${good ? "good" : hit === 0 ? "bad" : ""}"><span>${P.LABELS[i]}</span><span><b>${hit}/${logged.length}</b> days on goal</span>
+        <div class="minibar"><i style="width:${Math.min(100, T ? avg / T * 100 : 0)}%"></i></div>
+        <span class="meta" style="grid-column:1/-1">Average ${fmt(avg, i)} of ${fmt(T, i)} ${P.UNITS[i]}${P.KIND[i] === "max" ? " max" : P.KIND[i] === "min" ? " min" : ""}</span></div>`;
+    }).join("");
+  }
+  const sc = ui.scope || "day";
+  const t = targetFor(day), base = baseTarget();
+  h += `<details style="margin-top:14px" data-ui="limits" ${ui.limits ? "open" : ""}><summary style="font-size:16px">Adjust daily limits</summary>
+    <select class="field" data-act="scope" aria-label="Apply limit changes to">
+      <option value="day" ${sc === "day" ? "selected" : ""}>Just ${fm(day)}</option>
+      <option value="onward" ${sc === "onward" ? "selected" : ""}>${fm(day)} and every day after</option>
+      <option value="all" ${sc === "all" ? "selected" : ""}>Every day</option></select>
+    <div class="limits">${P.KEYS.map((k, i) => `<label class="field ${t[i] !== base[i] ? "custom" : ""}">${P.LABELS[i]} (${P.UNITS[i]}${P.KIND[i] === "max" ? ", max" : P.KIND[i] === "min" ? ", min" : ""})
+      <input type="number" inputmode="decimal" min="0" step="any" data-act="limit" data-i="${i}" value="${+t[i].toFixed(1)}"></label>`).join("")}</div>
+    <div class="actions"><button class="btn quiet" data-act="resetlimits">Reset all to plan</button></div></details></section>`;
+  return h;
+}
+
+function render() {
+  const p = plan();
+  $("#sub").textContent = `${p.target[0].toLocaleString()} kcal day · ${dietLabel()}`;
+  const T = p.target[0], e = p.eaten[0], pl = p.planned[0];
+  let html = `<div class="meter" aria-label="Day totals">
+    <div class="kcal">${Math.round(pl).toLocaleString()} <small>of ${T.toLocaleString()} kcal planned</small></div>
+    <div class="bigbar"><i class="plan" style="width:${Math.min(100, pl / T * 100)}%"></i><i class="eaten" style="width:${Math.min(100, e / T * 100)}%"></i></div>
+    <div class="legend"><span><em style="background:var(--ink)"></em>Eaten ${Math.round(e).toLocaleString()}</span><span><em style="background:var(--orange)"></em>Recommended</span></div>
+    <div class="nut">${METER.map(i => meterRow(i, p.planned[i], p.target[i])).join("")}</div></div>`;
+
+  if (p.planned[10] < p.target[10] * 0.9)
+    html += `<p class="warn">Today's vegetarian options leave you about ${Math.round(p.target[10] - p.planned[10])} g short on protein. Add a protein snack below, try a different hall, or loosen your diet filters in Settings.</p>`;
+  if (!Object.keys(p.menu).length)
+    html += `<p class="warn">No menu posted for this day yet.</p>`;
+
+  for (const m of p.meals) {
+    if (m.skipped) { html += `<section class="meal"><div class="mealhead"><h2>${esc(m.meal)}</h2><button class="btn quiet" data-act="unskip" data-meal="${esc(m.meal)}">Plan this meal</button></div><p class="note">Not eating at a dining hall.</p></section>`; continue; }
+    const tag = m.ate ? `<span class="state ate">Eaten</span>` : m.starter ? `<span class="state edit">Your start + filled in</span>` : m.custom ? `<span class="state edit">Edited</span>` : "";
+    html += `<section class="meal" data-meal="${esc(m.meal)}"><div class="mealhead"><h2>${esc(m.meal)}${tag}</h2>
+      <span class="mealtot">${Math.round(m.total[0])} kcal, ${Math.round(m.total[10])} g protein</span></div>`;
+    if (m.ate || m.custom || m.starter) html += `<p class="hallname">At ${esc(m.hall)}</p>`;
+    else html += `<select class="hall" data-act="hall" aria-label="Dining hall for ${esc(m.meal)}">
+      <option value="best" ${m.pref === "best" || !m.served.includes(m.pref) ? "selected" : ""}>Best match: ${esc(m.hall)}</option>
+      ${m.served.map(h => `<option value="${esc(h)}" ${m.pref === h && m.served.includes(h) ? "selected" : ""}>${esc(h)}</option>`).join("")}</select>`;
+    if (!m.plate.length) html += `<p class="note">Nothing needed here; you're already on target.</p>`;
+    html += `<ul class="plate">` + m.plate.map(x => {
+      const it = data.items[x.id] || { name: "Unknown item", serving: "", n: P.zero() };
+      const st = (p.menu[m.hall]?.[m.meal] || []).find(e => e.id === x.id)?.station || "";
+      return `<li><span class="qty">${x.qty}×</span><div><div class="name">${esc(it.name)} ${it.diet === "vegan" ? `<span class="badge v">Vegan</span>` : it.diet === "vegetarian" ? `<span class="badge">Vegetarian</span>` : ""}</div>
+        <div class="meta">${m.starter?.[x.id] ? `<span class="tag">Yours</span> ` : ""}${esc(it.serving || "1 serving")} each${st ? ", " + esc(st) : ""}. ${Math.round(it.n[0] * x.qty)} kcal, ${(it.n[10] * x.qty).toFixed(0)} g protein</div></div>
+        ${m.ate ? "" : `<div class="ctrls"><button aria-label="One less ${esc(it.name)}" data-act="minus" data-id="${esc(x.id)}">−</button><button aria-label="One more ${esc(it.name)}" data-act="plus" data-id="${esc(x.id)}">+</button><button aria-label="Never suggest ${esc(it.name)}" data-act="hide" data-id="${esc(x.id)}">×</button></div>`}</li>`;
+    }).join("") + `</ul>`;
+    if (!m.ate) {
+      // dropdown grouped by the station each dish is served at (desserts last, dishes A–Z inside each group)
+      const groups = new Map();
+      for (const e of p.menu[m.hall]?.[m.meal] || []) {
+        const it = data.items[e.id];
+        if (!it || !P.eligible(it, e.id, { allow: itemAllowed })) continue;
+        const g = e.station || "Other";
+        if (!groups.has(g)) groups.set(g, new Map());
+        groups.get(g).set(e.id, it);
+      }
+      const isSweet = g => /dessert/i.test(g);
+      const order = [...groups.keys()].sort((a, b) => isSweet(a) - isSweet(b));
+      html += `<select class="add" data-act="add" aria-label="Add a dish to ${esc(m.meal)}"><option value="">Add a dish…</option>${
+        order.map(g => `<optgroup label="${esc(g)}">${[...groups.get(g)].sort((x, y) => x[1].name.localeCompare(y[1].name)).map(([id, it]) =>
+          `<option value="${esc(id)}">${esc(it.name)} (${Math.round(it.n[0])} kcal, ${it.n[10].toFixed(0)} g P)</option>`).join("")}</optgroup>`).join("")}</select>`;
+    }
+    html += `<div class="actions">` + (m.ate
+      ? `<button class="btn" data-act="undo">Undo eaten</button>`
+      : `<button class="btn primary" data-act="ate">I ate this</button>
+         ${m.starter ? `<button class="btn" data-act="lock">Stop filling</button><button class="btn" data-act="swap">Fill differently</button><button class="btn quiet" data-act="reset">Start over</button>`
+          : m.custom ? `<button class="btn" data-act="fill">Fill in the rest</button><button class="btn quiet" data-act="reset">Back to suggestion</button>`
+          : `<button class="btn" data-act="swap">Another option</button>`}`)
+      + `</div><div class="links">${m.ate ? "" : `<button data-act="skip">Not eating here</button>`}</div></section>`;
+  }
+
+  html += trackerHtml(p);
+  const dfs = dayFoods[day] || [];
+  const custom = dfs.map((x, i) => [x, i]).filter(([x]) => !x.src);
+  html += `<section class="panel"><h2>Outside the dining halls today</h2>
+    <p class="note" style="margin-top:0">Only counts for this day. Tomorrow starts clean.</p>${settings.extras.map((x, i) => `
+    <label class="check"><span>${esc(x.name)}<br><span class="meta">${x.n[0]} kcal, ${x.n[10]} g protein</span></span>
+    <input type="checkbox" data-act="extra" data-i="${i}" ${dfs.some(f => f.src === x.name) ? "checked" : ""}></label>`).join("")}
+    ${custom.map(([x, i]) => `<div class="check"><span>${esc(x.name)}<br><span class="meta">${Math.round(x.n[0])} kcal, ${x.n[10]} g protein, today only</span></span>
+      <button class="btn quiet" data-act="rmfood" data-i="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></div>`).join("")}
+    <details style="margin-top:8px" data-ui="food" ${ui.food ? "open" : ""}><summary style="font-size:16px">Add your own food</summary>
+      <label class="field">Name<input id="xn" placeholder="e.g. Protein bar"></label>
+      <div class="grid3"><label class="field">kcal<input id="xc" inputmode="decimal"></label>
+      <label class="field">Protein g<input id="xp" inputmode="decimal"></label><label class="field">Fat g<input id="xf" inputmode="decimal"></label>
+      <label class="field">Carbs g<input id="xh" inputmode="decimal"></label><label class="field">Fiber g<input id="xb" inputmode="decimal"></label>
+      <label class="field">Sodium mg<input id="xs" inputmode="decimal"></label></div>
+      <label class="check"><span>Also save it in my list for other days</span><input type="checkbox" id="xk"></label>
+      <div class="actions"><button class="btn" data-act="addextra">Add to today</button></div></details></section>`;
+
+  const dd = settings.diet, c = settings.calc;
+  html += `<details class="panel" data-ui="settings" ${ui.settings || !settings.setup ? "open" : ""}><summary>Settings${settings.setup ? "" : " (start here)"}</summary>
+    <h2 style="margin-top:12px">Diet</h2>
+    <p class="note" style="margin-top:0">Tick vegetarian, vegan, or both to see either kind. Dishes are sorted by reading their ingredient lists, not UT's icons, which are often missing or wrong.</p>
+    <label class="check"><span>Vegetarian (includes vegan dishes)</span><input type="checkbox" data-act="diet" data-k="vegetarian" ${dd.vegetarian ? "checked" : ""}></label>
+    <label class="check"><span>Vegan</span><input type="checkbox" data-act="diet" data-k="vegan" ${dd.vegan ? "checked" : ""}></label>
+    <label class="check"><span>No diet, show everything</span><input type="checkbox" data-act="diet" data-k="anything" ${dd.anything ? "checked" : ""}></label>
+    <label class="check"><span>Also show dishes with no ingredient list (can't be checked)</span><input type="checkbox" data-act="unverified" ${settings.unverified ? "checked" : ""}></label>
+    <h2 style="margin-top:12px">Avoid</h2>
+    ${ALLERGENS.map(([k, l]) => `<label class="check"><span>${l}</span><input type="checkbox" data-act="avoid" data-k="${k}" ${settings.avoid.includes(k) ? "checked" : ""}></label>`).join("")}
+    <h2 style="margin-top:12px">Dining halls</h2>
+    ${data.locations.map(h => `<label class="check"><span>${esc(h)}</span><input type="checkbox" data-act="hallok" data-k="${esc(h)}" ${settings.hallsOk.includes(h) ? "checked" : ""}></label>`).join("")}
+    <h2 style="margin-top:12px">Calories and nutrients</h2>
+    <p class="note" style="margin-top:0">Fill in the calculator for a starting point, or type your own numbers below.</p>
+    <div class="grid3">
+      <label class="field">Sex<select class="field" data-act="calc" data-k="sex"><option value="m" ${c.sex === "m" ? "selected" : ""}>Male</option><option value="f" ${c.sex === "f" ? "selected" : ""}>Female</option></select></label>
+      <label class="field">Age<input type="number" data-act="calc" data-k="age" value="${c.age}"></label>
+      <label class="field">Weight (lb)<input type="number" data-act="calc" data-k="lb" value="${c.lb}"></label>
+      <label class="field">Height (in)<input type="number" data-act="calc" data-k="inches" value="${c.inches}"></label>
+      <label class="field">Activity<select class="field" data-act="calc" data-k="act">${[[1.2, "Desk, little exercise"], [1.375, "Light (1–3 days)"], [1.55, "Moderate (3–5 days)"], [1.725, "Hard (6–7 days)"]].map(([v, l]) => `<option value="${v}" ${+c.act === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="field">Goal<select class="field" data-act="calc" data-k="goal">${[[-500, "Lose weight"], [0, "Maintain"], [300, "Build muscle"]].map(([v, l]) => `<option value="${v}" ${+c.goal === v ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>
+    <div class="actions"><button class="btn primary" data-act="calcgo">Set my targets</button></div>
+    <div class="limits">${P.KEYS.map((k, i) => `<label class="field">${P.LABELS[i]} (${P.UNITS[i]}${P.KIND[i] === "max" ? ", max" : P.KIND[i] === "min" ? ", min" : ""})
+      <input type="number" inputmode="decimal" min="0" step="any" data-act="target" data-i="${i}" value="${+settings.targets[i].toFixed(1)}"></label>`).join("")}</div>
+    <p class="note">These are your everyday targets. To change one for a single day or week, use "Adjust daily limits" under This week.</p>
+    ${hidden.size ? `<p class="note">${hidden.size} dish${hidden.size > 1 ? "es" : ""} hidden. <button class="btn quiet" data-act="unhide">Show them again</button></p>` : ""}
+    <div class="actions"><button class="btn primary" data-act="done">Done</button></div>
+    </details>`;
+  $("#app").innerHTML = html;
+  $("#foot").textContent = `Menus updated ${new Date(data.updated).toLocaleString()}. Nutrition is UT Dining's estimate.`;
+}
+
+// ---------- actions ----------
+function current(meal) {
+  const p = plan(); return p.meals.find(m => m.meal === meal);
+}
+function setPlate(meal, plate, ate = false, hall) {
+  plates[day] = plates[day] || {};
+  plates[day][meal] = { plate: plate.filter(x => x.qty > 0), ate, hall: hall || current(meal)?.hall };
+  store(); render();
+}
+// Your edits on a planner-filled meal become your starter: those dishes stay as you set them
+// and the planner fills the rest of the meal around them.
+function editStarter(meal, c, id, qty) {
+  const old = plates[day]?.[meal];
+  const plate = (old?.plate || []).filter(x => x.id !== id).map(x => ({ ...x }));
+  const ban = new Set(old?.ban || []);
+  if (qty > 0) { plate.push({ id, qty }); ban.delete(id); } else ban.add(id);
+  plates[day] = plates[day] || {};
+  plates[day][meal] = { plate, fill: true, hall: c.hall, ban: [...ban] };
+  store(); render();
+}
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act]"); if (!b || ["SELECT", "INPUT"].includes(b.tagName)) return;
+  if (b.dataset.day) return;
+  const meal = b.closest("[data-meal]")?.dataset.meal || b.dataset.meal;
+  const act = b.dataset.act, id = b.dataset.id;
+  if (act === "plus" || act === "minus") {
+    const c = current(meal), plate = c.plate.map(x => ({ ...x }));
+    const x = plate.find(x => x.id === id); x.qty += act === "plus" ? 1 : -1;
+    if (c.open) editStarter(meal, c, id, x.qty); else setPlate(meal, plate);
+  } else if (act === "lock") {
+    const c = current(meal); setPlate(meal, c.plate, false, c.hall);
+  } else if (act === "fill") {
+    const c = current(meal); plates[day][meal] = { plate: c.plate, fill: true, hall: c.hall, ban: [] }; store(); render(); toast("Filling in the rest");
+  } else if (act === "wkprev" || act === "wknext") {
+    wkShift = (wkShift || 0) + (act === "wknext" ? 1 : -1); render();
+  } else if (act === "resetlimits") {
+    settings.limits = { from: {}, day: {} }; store(); render(); toast("Limits back to your plan");
+  } else if (act === "rmfood") {
+    dayFoods[day].splice(+b.dataset.i, 1); store(); render(); sendToSheet([snacksRow()], true);
+  } else if (act === "hide") {
+    hidden.add(id);
+    if (plates[day]?.[meal]) plates[day][meal].plate = plates[day][meal].plate.filter(x => x.id !== id);
+    store(); render(); toast("Won't suggest that again");
+  } else if (act === "ate") {
+    const c = current(meal);
+    setPlate(meal, c.plate, true, c.hall); plates[day][meal].total = round15(c.total); store(); toast(`${meal} logged`);
+    sendToSheet([{ date: day, meal: sheetMeal(meal), values: round15(c.total) }, snacksRow()]);
+  }
+  else if (act === "undo" || act === "reset") {
+    const wasEaten = plates[day][meal]?.ate;
+    delete plates[day][meal]; store(); render();
+    if (act === "undo" && wasEaten) sendToSheet([{ date: day, meal: sheetMeal(meal), values: null }]);
+  }
+  else if (act === "calcgo") {
+    const c = settings.calc, kg = c.lb * 0.4536, bmr = 10 * kg + 6.25 * c.inches * 2.54 - 5 * c.age + (c.sex === "m" ? 5 : -161);
+    settings.targets = P.targetsFromCalories(Math.max(1200, bmr * c.act + c.goal), kg); settings.setup = true; store(); render(); toast("Targets set");
+  } else if (act === "done") { settings.setup = true; ui.settings = false; store(); render(); window.scrollTo(0, 0); }
+  else if (act === "swap") {
+    const c = current(meal), key = day + "|" + meal + "|" + c.hall, s = seeds[key] || { seed: 1, avoid: new Set() };
+    c.plate.forEach(x => s.avoid.add(x.id));
+    s.seed += 1; seeds[key] = s; render();
+  } else if (act === "skip") { plates[day] = plates[day] || {}; plates[day][meal] = { plate: [], skip: true }; store(); render(); }
+  else if (act === "unskip") { delete plates[day][meal]; store(); render(); }
+  else if (act === "copy") {
+    const tsv = current(meal).total.map(v => +v.toFixed(1)).join("\t");
+    navigator.clipboard?.writeText(tsv).then(() => toast("Copied. Paste into the meal row, column B."), () => toast("Copy failed"));
+  } else if (act === "unhide") { hidden.clear(); store(); render(); }
+  else if (act === "addextra") {
+    const num = s => parseFloat($(s).value) || 0, name = $("#xn").value.trim();
+    if (!name) { toast("Give the food a name"); return; }
+    const n = P.zero(); n[0] = num("#xc"); n[10] = num("#xp"); n[1] = num("#xf"); n[6] = num("#xh"); n[7] = num("#xb"); n[5] = num("#xs");
+    (dayFoods[day] = dayFoods[day] || []).push({ name, n: n.slice() });
+    if ($("#xk").checked && !settings.extras.some(x => x.name === name)) settings.extras.push({ name, n });
+    store(); render(); toast("Added to today"); sendToSheet([snacksRow()], true);
+  }
+});
+document.addEventListener("change", ev => {
+  const el = ev.target, act = el.dataset.act;
+  if (act === "extra") {
+    const x = settings.extras[+el.dataset.i], list = dayFoods[day] = (dayFoods[day] || []).filter(f => f.src !== x.name);
+    if (el.checked) list.push({ name: x.name, n: x.n.slice(), src: x.name });
+    store(); render(); sendToSheet([snacksRow()], true);
+  } else if (act === "scope") { ui.scope = el.value; }
+  else if (act === "limit") {
+    const i = +el.dataset.i, v = parseFloat(el.value); if (!(v >= 0)) { render(); return; }
+    const L = limitsObj(), sc = ui.scope || "day";
+    if (sc === "day") { (L.day[day] = L.day[day] || {})[i] = v; }
+    else {
+      for (const d of Object.keys(L.day)) if (sc === "all" || d >= day) delete L.day[d][i];
+      const from = sc === "all" ? "0000-01-01" : day;
+      const keep = sc === "all" ? [] : (L.from[i] || []).filter(([f]) => f < from);
+      L.from[i] = [...keep, [from, v]];
+    }
+    store(); render();
+  }
+  else if (act === "hall") { settings.halls[el.closest("[data-meal]").dataset.meal] = el.value; store(); render(); }
+  else if (act === "diet") { settings.diet[el.dataset.k] = el.checked; settings.setup = true; store(); render(); }
+  else if (act === "unverified") { settings.unverified = el.checked; store(); render(); }
+  else if (act === "avoid") { const k = el.dataset.k, a = settings.avoid.filter(x => x !== k); if (el.checked) a.push(k); settings.avoid = a; store(); render(); }
+  else if (act === "hallok") { const k = el.dataset.k, a = settings.hallsOk.filter(x => x !== k); if (el.checked) a.push(k); settings.hallsOk = a; store(); render(); }
+  else if (act === "calc") { settings.calc[el.dataset.k] = el.dataset.k === "sex" ? el.value : +el.value; store(); }
+  else if (act === "target") { const v = parseFloat(el.value); if (v >= 0) { settings.targets[+el.dataset.i] = v; settings.setup = true; store(); render(); } }
+  else if (act === "add" && el.value) {
+    const meal = el.closest("[data-meal]").dataset.meal;
+    const c = current(meal), x = c.plate.find(x => x.id === el.value), q = (x ? x.qty : 0) + 1;
+    if (c.open) editStarter(meal, c, el.value, q);
+    else { const plate = c.plate.map(x => ({ ...x })), y = plate.find(x => x.id === el.value); if (y) y.qty = q; else plate.push({ id: el.value, qty: 1 }); setPlate(meal, plate); }
+  }
+});
+$("#days").addEventListener("click", ev => {
+  const b = ev.target.closest("[data-day]"); if (!b) return;
+  day = b.dataset.day; wkShift = null; renderDays(); render();
+});
+
+// ---------- start ----------
+fetch("data/menu.json?v=" + Date.now()).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => {
+  data = d;
+  const days = Object.keys(d.days), t = todayISO();
+  day = days.includes(t) ? t : (days.find(x => x > t) || days[days.length - 1]);
+  if (!day) throw new Error("empty");
+  renderDays(); render();
+}).catch(() => {
+  $("#sub").textContent = "No menu data yet.";
+  $("#app").innerHTML = `<p class="warn">The menu file hasn't been built. On GitHub, open this repo's Actions tab, choose "Update dining menus", and press "Run workflow". Then reload this page.</p>`;
+});
+</script>
+</body>
+</html>

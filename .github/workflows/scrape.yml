@@ -24,6 +24,7 @@ jobs:
           python-version: "3.12"
       - run: pip install requests
       - run: python scrape.py ${{ inputs.debug && '--debug' || '' }}
+      - run: python generic/scrape_all.py
       - name: Save debug pages
         if: ${{ always() && inputs.debug }}
         uses: actions/upload-artifact@v4
@@ -34,6 +35,6 @@ jobs:
         run: |
           git config user.name "menu-bot"
           git config user.email "menu-bot@users.noreply.github.com"
-          git add data/
+          git add data/ generic/data/
           git diff --cached --quiet || git commit -m "Update dining menus $(date -u +%F)"
           git push
